@@ -1,0 +1,157 @@
+{
+  "name": "image_sdxl_base_refiner_t2i",
+  "model": "sdxl-1.0-base-refiner",
+  "description": "Stable Diffusion XL 1.0 text-to-image, base plus refiner, rebuilt from the Searge SDXL workflow's 2023-24 settings with core ComfyUI nodes. The base model runs the first 80% of the steps and hands its half-finished picture to the refiner for the rest. Use it for the 2023 SDXL look: textured and over-detailed. Unlike the newer models here it reads prompts through CLIP, so comma-separated keywords, (word:1.3) weights and Hard Prompts Made Easy gibberish all work, and it is poor at long sentences, counting and legible text. Two settings recipes: the defaults (dpm_2, 100 steps, cfg 5) are the smoother, more detailed one; sampler euler_ancestral with steps 40 and cfg 11 is harsher and about four times faster. Raising refiner_percent to about 60 gives crunchy, over-cooked skin; at 80, pictures can turn into flat illustration with doubled faces. Fits a 16 GB GPU. ~13.3 GB of ungated downloads; run check_requirements / download_models first. Needs ComfyUI 0.27.0 or newer. Weights: CreativeML Open RAIL++-M (VAE: MIT).",
+  "backend": "local",
+  "output_keys": [
+    "images"
+  ],
+  "expected_duration": "40 seconds at the defaults on an RTX 4080, 10 seconds with euler_ancestral at 40 steps; the first run after ComfyUI starts also reads ~13 GB of models from disk",
+  "inputs": {
+    "prompt": {
+      "node_id": "20",
+      "field": "value",
+      "type": "required",
+      "description": "Text prompt, sent without rewriting to both of the base model's text encoders and to the refiner. Keywords and short phrases separated by commas work best, most important first. (word:1.3) raises a word's weight, so escape literal brackets as \\( and \\)."
+    },
+    "negative_prompt": {
+      "node_id": "21",
+      "field": "value",
+      "type": "optional",
+      "description": "What to steer away from, such as 'black and white' or 'watermark, text'. Default empty. Unlike the cfg 1 templates, it has a real effect here."
+    },
+    "seed": {
+      "node_id": "22",
+      "field": "seed",
+      "type": "optional",
+      "description": "Seed shared by the base and refiner samplers, for reproducing an earlier generation. Omit it and a fresh random seed is used on every submission."
+    },
+    "steps": {
+      "node_id": "23",
+      "field": "value",
+      "type": "optional",
+      "input_type": "number",
+      "minimum": 10,
+      "maximum": 150,
+      "decimals": 0,
+      "default": 100,
+      "description": "Total steps across base and refiner (default 100). Use 40 with euler_ancestral."
+    },
+    "cfg": {
+      "node_id": "24",
+      "field": "value",
+      "type": "optional",
+      "input_type": "number",
+      "minimum": 1,
+      "maximum": 20,
+      "decimals": 1,
+      "default": 5,
+      "description": "Prompt strength for both samplers (default 5). Use 11 for the harsher 2023 recipe."
+    },
+    "sampler": {
+      "node_id": "9",
+      "field": "sampler_name",
+      "type": "optional",
+      "input_type": "enum",
+      "default": "dpm_2",
+      "description": "Sampler for both stages, always on the karras schedule. dpm_2 (default) runs the model twice per step; euler_ancestral runs it once and adds fresh noise as it goes.",
+      "options": {
+        "dpm_2": {
+          "value": "dpm_2",
+          "patches": [
+            {
+              "node_id": "10",
+              "field": "sampler_name",
+              "value": "dpm_2"
+            }
+          ]
+        },
+        "euler_ancestral": {
+          "value": "euler_ancestral",
+          "patches": [
+            {
+              "node_id": "10",
+              "field": "sampler_name",
+              "value": "euler_ancestral"
+            }
+          ]
+        }
+      }
+    },
+    "refiner_percent": {
+      "node_id": "25",
+      "field": "value",
+      "type": "optional",
+      "input_type": "number",
+      "minimum": 0,
+      "maximum": 90,
+      "decimals": 0,
+      "default": 20,
+      "description": "Share of the steps the refiner runs, as a whole percentage (default 20, the usual split). 0 is the base model alone. About 60 gives pink, crunchy, over-cooked skin. At 80, pictures can turn into flat illustration with doubled faces."
+    }
+  },
+  "aspect_ratios": {
+    "1:1": {
+      "width": 1024,
+      "height": 1024
+    },
+    "4:3": {
+      "width": 1152,
+      "height": 896
+    },
+    "3:4": {
+      "width": 896,
+      "height": 1152
+    },
+    "3:2": {
+      "width": 1216,
+      "height": 832
+    },
+    "2:3": {
+      "width": 832,
+      "height": 1216
+    },
+    "16:9": {
+      "width": 1344,
+      "height": 768
+    },
+    "9:16": {
+      "width": 768,
+      "height": 1344
+    },
+    "21:9": {
+      "width": 1536,
+      "height": 640
+    }
+  },
+  "resolution_nodes": [
+    {
+      "node_id": "8",
+      "width_field": "width",
+      "height_field": "height"
+    }
+  ],
+  "model_requirements": [
+    {
+      "filename": "sd_xl_base_1.0.safetensors",
+      "subfolder": "checkpoints",
+      "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors",
+      "sha256": "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b",
+      "size_bytes": 6938078334
+    },
+    {
+      "filename": "sd_xl_refiner_1.0.safetensors",
+      "subfolder": "checkpoints",
+      "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0/resolve/main/sd_xl_refiner_1.0.safetensors",
+      "sha256": "7440042bbdc8a24813002c09b6b69b64dc90fded4472613437b7f55f9b7d9c5f",
+      "size_bytes": 6075981930
+    },
+    {
+      "filename": "sdxl_vae.safetensors",
+      "subfolder": "vae",
+      "url": "https://huggingface.co/stabilityai/sdxl-vae/resolve/main/sdxl_vae.safetensors",
+      "sha256": "63aeecb90ff7bc1c115395962d3e803571385b61938377bc7089b36e81e92e2e",
+      "size_bytes": 334641164
+    }
+  ]
+}

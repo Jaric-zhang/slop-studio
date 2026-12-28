@@ -2015,6 +2015,55 @@ async def test_mix_starter_writes_t_into_flux3_values(templates_dir, t, expected
     assert workflow["7"]["inputs"]["seed"] == 101
 
 
+@pytest.mark.anyio
+@respx.mock
+@pytest.mark.parametrize("sampler", [None, "euler_ancestral"])
+async def test_sdxl_starter_sends_one_sampler_and_one_seed_to_both_stages(templates_dir, sampler):
+    """The shipped SDXL template: the sampler enum writes both KSamplerAdvanced
+    nodes, and an omitted seed is still randomised (it lives in SeedNode)."""
+    import shutil
+    from pathlib import Path
+
+    starter_dir = Path(__file__).resolve().parent.parent / "slop_studio" / "assets" / "starter-templates"
+    name = "image_sdxl_base_refiner_t2i"
+    for suffix in (".json", ".meta.json"):
+        shutil.copy(starter_dir / f"{name}{suffix}", templates_dir / f"{name}{suffix}")
+
+    inputs = {"prompt": "a red barn", "steps": 40, "cfg": 11, "refiner_percent": 60}
+    if sampler is not None:
+        inputs["sampler"] = sampler
+    first = await _submit_number(inputs, template=name)
+    second = await _submit_number(inputs, template=name)
+    pinned = await _submit_number({**inputs, "seed": 101}, template=name)
+
+    assert [first[n]["inputs"]["sampler_name"] for n in ("9", "10")] == [sampler or "dpm_2"] * 2
+    assert [first[n]["inputs"]["value"] for n in ("20", "23", "24", "25")] == ["a red barn", 40, 11, 60]
+    assert first["22"]["inputs"]["seed"] != second["22"]["inputs"]["seed"]
+    assert pinned["22"]["inputs"]["seed"] == 101
+    assert pinned["9"]["inputs"]["noise_seed"] == pinned["10"]["inputs"]["noise_seed"] == ["22", 0]
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_sdxl_starter_with_only_a_prompt_sends_the_documented_defaults(templates_dir):
+    """The defaults recipe the description promises: dpm_2, 100 steps, cfg 5,
+    refiner 20% at 1024 x 1024, with both stages still linked to the random seed."""
+    import shutil
+    from pathlib import Path
+
+    starter_dir = Path(__file__).resolve().parent.parent / "slop_studio" / "assets" / "starter-templates"
+    name = "image_sdxl_base_refiner_t2i"
+    for suffix in (".json", ".meta.json"):
+        shutil.copy(starter_dir / f"{name}{suffix}", templates_dir / f"{name}{suffix}")
+
+    workflow = await _submit_number({"prompt": "a red barn"}, template=name)
+
+    assert [workflow[n]["inputs"]["value"] for n in ("20", "21", "23", "24", "25")] == ["a red barn", "", 100, 5, 20]
+    assert [workflow[n]["inputs"]["sampler_name"] for n in ("9", "10")] == ["dpm_2", "dpm_2"]
+    assert [workflow[n]["inputs"]["noise_seed"] for n in ("9", "10")] == [["22", 0], ["22", 0]]
+    assert (workflow["8"]["inputs"]["width"], workflow["8"]["inputs"]["height"]) == (1024, 1024)
+
+
 # ===========================================================================
 # A missing custom node pack and a node's refusal come back as clear errors.
 # ===========================================================================

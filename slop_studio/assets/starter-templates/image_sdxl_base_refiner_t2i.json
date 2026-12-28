@@ -1,0 +1,320 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors"
+    },
+    "_meta": {
+      "title": "Load base checkpoint"
+    }
+  },
+  "2": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_refiner_1.0.safetensors"
+    },
+    "_meta": {
+      "title": "Load refiner checkpoint"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "sdxl_vae.safetensors"
+    },
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "20": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": ""
+    },
+    "_meta": {
+      "title": "Prompt (feeds both base encoders and the refiner)"
+    }
+  },
+  "21": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": ""
+    },
+    "_meta": {
+      "title": "Negative prompt"
+    }
+  },
+  "22": {
+    "class_type": "SeedNode",
+    "inputs": {
+      "seed": 0
+    },
+    "_meta": {
+      "title": "Seed (shared by both samplers)"
+    }
+  },
+  "23": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 100
+    },
+    "_meta": {
+      "title": "Total steps"
+    }
+  },
+  "24": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 5
+    },
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "25": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 20
+    },
+    "_meta": {
+      "title": "Refiner share of the steps, in percent"
+    }
+  },
+  "26": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "a * (100 - b) // 100",
+      "values.a": [
+        "23",
+        0
+      ],
+      "values.b": [
+        "25",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Handover step: base stops here, refiner starts here"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncodeSDXL",
+    "inputs": {
+      "width": 4096,
+      "height": 4096,
+      "crop_w": 0,
+      "crop_h": 0,
+      "target_width": 4096,
+      "target_height": 4096,
+      "text_g": [
+        "20",
+        0
+      ],
+      "text_l": [
+        "20",
+        0
+      ],
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Base positive"
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncodeSDXL",
+    "inputs": {
+      "width": 4096,
+      "height": 4096,
+      "crop_w": 0,
+      "crop_h": 0,
+      "target_width": 4096,
+      "target_height": 4096,
+      "text_g": [
+        "21",
+        0
+      ],
+      "text_l": [
+        "21",
+        0
+      ],
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Base negative"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncodeSDXLRefiner",
+    "inputs": {
+      "ascore": 6,
+      "width": 2048,
+      "height": 2048,
+      "text": [
+        "20",
+        0
+      ],
+      "clip": [
+        "2",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Refiner positive"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncodeSDXLRefiner",
+    "inputs": {
+      "ascore": 2.5,
+      "width": 2048,
+      "height": 2048,
+      "text": [
+        "21",
+        0
+      ],
+      "clip": [
+        "2",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Refiner negative"
+    }
+  },
+  "8": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Empty latent"
+    }
+  },
+  "9": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "add_noise": "enable",
+      "noise_seed": [
+        "22",
+        0
+      ],
+      "steps": [
+        "23",
+        0
+      ],
+      "cfg": [
+        "24",
+        0
+      ],
+      "sampler_name": "dpm_2",
+      "scheduler": "karras",
+      "start_at_step": 0,
+      "end_at_step": [
+        "26",
+        1
+      ],
+      "return_with_leftover_noise": "enable",
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "8",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Base sampler"
+    }
+  },
+  "10": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "add_noise": "disable",
+      "noise_seed": [
+        "22",
+        0
+      ],
+      "steps": [
+        "23",
+        0
+      ],
+      "cfg": [
+        "24",
+        0
+      ],
+      "sampler_name": "dpm_2",
+      "scheduler": "karras",
+      "start_at_step": [
+        "26",
+        1
+      ],
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable",
+      "model": [
+        "2",
+        0
+      ],
+      "positive": [
+        "6",
+        0
+      ],
+      "negative": [
+        "7",
+        0
+      ],
+      "latent_image": [
+        "9",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Refiner sampler"
+    }
+  },
+  "11": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "12": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "SDXL",
+      "images": [
+        "11",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Save Image"
+    }
+  }
+}
