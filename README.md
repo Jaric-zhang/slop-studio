@@ -9,7 +9,7 @@ MCP server for conversational image generation via ComfyUI. Generate images — 
 ## Features
 
 - Conversational image generation through Claude Code and Claude Desktop
-- Ships forty starter templates spanning local and cloud backends — **FLUX 3 Image Klein** text-to-image and editing (local, 16 GB VRAM), Flux.2 Klein (local GGUF), Baidu's ERNIE-Image (local 8B DiT), **Krea 2 Turbo** (local 8-step distilled DiT, with its nine official style LoRAs and an image-style-reference variant), Ideogram 4.0 (local 9.3B open-weights, structured-JSON prompting), **Qwen-Image 2.1** text-to-image and instruction editing (local), Flux.2 Dev (cloud), Flux.2 Pro API (cloud), **FLUX 3 Image** API (cloud), Google's Gemini 3 Pro Image / "Nano Banana Pro" (cloud), Luma UNI-1 (cloud), **TRELLIS.2** and **Pixal3D** image-to-3D (local), and **Google Nano Banana 3** and **OpenAI GPT Image 2 and 2.5** (all run through your local ComfyUI via Comfy's partner-API proxy — no Comfy Cloud account subscription needed, just the API key)
+- Ships forty-one starter templates spanning local and cloud backends — **FLUX 3 Image Klein** text-to-image and editing (local, 16 GB VRAM), Flux.2 Klein (local GGUF), Baidu's ERNIE-Image (local 8B DiT), **Krea 2 Turbo** (local 8-step distilled DiT, with its nine official style LoRAs and an image-style-reference variant), **SDXL 1.0** base + refiner (local), Ideogram 4.0 (local 9.3B open-weights, structured-JSON prompting), **Qwen-Image 2.1** text-to-image and instruction editing (local), Flux.2 Dev (cloud), Flux.2 Pro API (cloud), **FLUX 3 Image** API (cloud), Google's Gemini 3 Pro Image / "Nano Banana Pro" (cloud), Luma UNI-1 (cloud), **TRELLIS.2** and **Pixal3D** image-to-3D (local), and **Google Nano Banana 3** and **OpenAI GPT Image 2 and 2.5** (all run through your local ComfyUI via Comfy's partner-API proxy — no Comfy Cloud account subscription needed, just the API key)
 - Image-to-3D: single reference image in, textured `.glb` mesh with PBR maps out
 - Workflow template system with browsing, customization, and aspect ratios
 - Pluggable execution backends — run locally via ComfyUI or on [Comfy Cloud](https://www.comfy.org/cloud); routing is per-template
@@ -281,7 +281,7 @@ See [docs/comfy-cloud-integration.md](docs/comfy-cloud-integration.md) for the a
 
 ## Templates
 
-Workflow templates live in `templates/` as `.json` + `.meta.json` pairs. Forty starter templates ship with every project, spanning both backends:
+Workflow templates live in `templates/` as `.json` + `.meta.json` pairs. Forty-one starter templates ship with every project, spanning both backends:
 
 **Local — GGUF models on your GPU (Flux.2 Klein, 16 GB VRAM):**
 
@@ -300,6 +300,10 @@ Workflow templates live in `templates/` as `.json` + `.meta.json` pairs. Forty s
 - **image_krea2_turbo_style_reference** — one reference image plus a prompt, generating in the reference's style via ostris's `krea2_style_reference` LoRA and the INT8 checkpoint (~25s). Shares the Qwen3-VL encoder and Qwen-Image VAE with the text-to-image template, so adding it to an existing Krea 2 setup costs one checkpoint and one LoRA.
 
 Both size their output through a `ResolutionSelector`: `aspect_ratio` picks the shape (8 ratios, 1:1 through 21:9) and a `resolution` input the megapixel budget — `1k`, `1.5k` or `2k`, stopping at 2 MP because Krea 2 is only trained for 1K–2K. Both also accept an optional `seed` for reproducing an earlier generation, and `lora_strength`. The in-workflow LLM prompt-enhancement pass that the upstream templates enable by default is removed: Claude writes the prompt, and a second model silently rewriting it before generation is not wanted. Run `download_models` first — the text-to-image template declares all nine LoRAs (~470 MB each) alongside the checkpoint.
+
+**Local: Stable Diffusion XL 1.0, base + refiner (~13.3 GB of model downloads, runs on 16 GB VRAM):**
+
+- **image_sdxl_base_refiner_t2i**: text-to-image with the 2023 SDXL look, rebuilt from the Searge SDXL workflow with core nodes. Takes keyword prompts, `(word:1.3)` weights and a working `negative_prompt`. Optional `steps`, `cfg`, `sampler` (`dpm_2` or `euler_ancestral`), `seed` and `refiner_percent`, the share of the steps the refiner runs (default 20; about 60 gives crunchy, over-cooked skin). 8 aspect ratios. Needs ComfyUI 0.27.0 or newer. The downloads aren't gated.
 
 **Local — Ideogram 4.0 (9.3B open-weights DiT, structured-JSON prompting; heavy — two fp8 checkpoints + 8B encoder):**
 
@@ -422,7 +426,7 @@ If you're reviewing the code before installing — here are the important files:
 
 ## Coming Soon
 
-- More workflow templates (SDXL, video, inpainting, LoRA stacks)
+- More workflow templates (video, inpainting, LoRA stacks)
 - Inline mesh preview (turntable render) for image-to-3D outputs
 - Model downloading and management tools
 - The Sloppifier — token and prompt manipulation tools

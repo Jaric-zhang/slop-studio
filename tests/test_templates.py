@@ -641,9 +641,10 @@ def test_flux3_klein_mix_runs_the_rounds_single_cell_graph():
     assert list(meta["aspect_ratios"]) == ["1:1"]
 
 
-def test_only_the_mix_starter_declares_a_number_input():
+def test_only_the_expected_starters_declare_a_number_input():
     """Every starter's number inputs pass the validator (the meta/workflow
-    canary above runs it), and the Mix template is the only one with any."""
+    canary above runs it), and the Mix and SDXL templates are the only two
+    with any."""
     from pathlib import Path
 
     starter_dir = Path(__file__).resolve().parent.parent / "slop_studio" / "assets" / "starter-templates"
@@ -654,7 +655,47 @@ def test_only_the_mix_starter_declares_a_number_input():
         if any(d.get("input_type") == "number" for d in (meta.get("inputs") or {}).values()):
             with_numbers.add(meta["name"])
 
-    assert with_numbers == {"image_flux3_klein_distilled_mix2"}
+    assert with_numbers == {"image_flux3_klein_distilled_mix2", "image_sdxl_base_refiner_t2i"}
+
+
+def test_sdxl_base_refiner_shares_every_setting_between_both_samplers():
+    """One prompt, seed, step count, cfg and handover step drive both stages, so
+    the refiner carries on from exactly where the base model stopped."""
+    meta, workflow = _load_starter("image_sdxl_base_refiner_t2i")
+    base, refiner = workflow["9"]["inputs"], workflow["10"]["inputs"]
+
+    for field in ("noise_seed", "steps", "cfg", "sampler_name", "scheduler"):
+        assert base[field] == refiner[field], field
+    assert base["noise_seed"] == [meta["inputs"]["seed"]["node_id"], 0]
+    assert base["end_at_step"] == refiner["start_at_step"] == ["26", 1]
+    assert (base["add_noise"], base["return_with_leftover_noise"]) == ("enable", "enable")
+    assert (refiner["add_noise"], refiner["return_with_leftover_noise"]) == ("disable", "disable")
+    assert refiner["latent_image"] == ["9", 0]
+
+    assert workflow["4"]["inputs"]["text_g"] == workflow["4"]["inputs"]["text_l"] == ["20", 0]
+    assert workflow["6"]["inputs"]["text"] == ["20", 0]
+    assert workflow["5"]["inputs"]["text_g"] == workflow["5"]["inputs"]["text_l"] == ["21", 0]
+    assert workflow["7"]["inputs"]["text"] == ["21", 0]
+
+    # Defaults inject what the graph already ships.
+    from slop_studio.backends.local import _resolve_number_inputs
+
+    for name, value in _resolve_number_inputs(meta["inputs"], {}).items():
+        assert workflow[meta["inputs"][name]["node_id"]]["inputs"]["value"] == value, name
+
+    # Each sampler option must reach the refiner too.
+    for name, option in meta["inputs"]["sampler"]["options"].items():
+        assert option["value"] == name
+        assert option["patches"] == [{"node_id": "10", "field": "sampler_name", "value": name}]
+
+    loaded = {
+        node["inputs"][field]
+        for node in workflow.values()
+        for field in ("ckpt_name", "vae_name")
+        if field in node["inputs"]
+    }
+    assert loaded == {entry["filename"] for entry in meta["model_requirements"]}
+    assert all("sha256" in entry and "auth" not in entry for entry in meta["model_requirements"])
 
 
 @pytest.mark.parametrize("name", FLUX3_API_TEMPLATES)
